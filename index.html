@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حديقة التميز والإبداع</title>
+<meta name="claude:search" content="حديقة زهور تفاعلية مدرسية بألوان باستيل. تبحث الطالبة عن اسمها وتضغط زهرتها لتظهر شهادة شكر وتقدير يمكن حفظها PDF.">
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--sky:#e9defa;--low:#d9f3e6;--card:#fff;--ink:#4b2e6b;--pink:#f4a6c8;--mint:#9fdcc0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--sky:#241a3d;--low:#16352c;--card:#352753;--ink:#f3e8ff}}
+:root[data-theme=dark]{color-scheme:dark;--sky:#241a3d;--low:#16352c;--card:#352753;--ink:#f3e8ff}
+*{box-sizing:border-box;margin:0}
+body{font-family:Tajawal,sans-serif;color:var(--ink);background:linear-gradient(var(--sky),var(--low)) fixed var(--sky);min-height:100vh;overflow-x:hidden;text-align:center;padding:20px 14px 60px}
+h1,h2{font-family:'Aref Ruqaa',serif}
+.school{font-weight:700;font-size:1.15rem}
+.gate{max-width:640px;margin:14px auto 0;border:6px double var(--pink);border-bottom:0;border-radius:50% 50% 0 0/45% 45% 0 0;padding:52px 18px 18px;position:relative}
+.gate:before,.gate:after{content:"🌷🌿🌸";position:absolute;bottom:0;writing-mode:vertical-rl;font-size:1.3rem}
+.gate:before{right:-18px}.gate:after{left:-18px}
+h1{font-size:clamp(2rem,8vw,3.4rem)}
+.gate p{line-height:1.9;max-width:30em;margin:8px auto}
+input{font:inherit;width:min(100%,420px);padding:13px 20px;margin:18px 0;border-radius:40px;border:2px solid var(--pink);background:var(--card);color:var(--ink);text-align:center}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px 12px;max-width:900px;margin:auto}
+.f{font:inherit;font-weight:700;color:var(--ink);background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center}
+.f svg{width:92px;height:92px;transition:transform .7s cubic-bezier(.3,1.6,.5,1);transform:scale(.82)}
+.f:hover svg,.f:focus-visible svg{transform:scale(.95) rotate(15deg)}
+.f.open svg{transform:scale(1.2) rotate(72deg)}
+.f span{background:var(--card);padding:8px 12px;border-radius:18px;border-bottom:3px solid var(--mint);width:100%;min-height:54px;display:grid;place-items:center}
+.fly{position:fixed;pointer-events:none;font-size:1.5rem;animation:fly 16s ease-in-out infinite alternate;z-index:1}
+@keyframes fly{50%{translate:30vw -12vh;rotate:20deg}100%{translate:8vw 18vh;rotate:-15deg}}
+#modal{position:fixed;inset:0;background:#2a1748d9;z-index:5;overflow:auto;padding:calc(16px + env(safe-area-inset-top,0px)) 12px calc(20px + env(safe-area-inset-bottom,0px))}
+#modal[hidden]{display:none}
+canvas{width:min(100%,520px);height:auto;border-radius:10px;animation:in .8s ease-out}
+@keyframes in{from{opacity:0;transform:scale(.5) translateY(60px)}}
+.btn{font:inherit;font-weight:700;border:0;border-radius:40px;padding:12px 22px;margin:10px 5px;cursor:pointer;background:var(--pink);color:#3b1d55}
+.btn+.btn{background:var(--mint)}
+#msg{color:#fff;min-height:1.5em}
+.spark{position:fixed;top:-30px;pointer-events:none;animation:fall 4s linear forwards;z-index:6}
+@keyframes fall{to{transform:translateY(105vh) rotate(360deg);opacity:.2}}
+@media(prefers-reduced-motion:reduce){*,canvas{animation:none!important;transition:none!important}.fly,.spark{display:none}}
+</style>
+</head>
+<body>
+<i class="fly" style="top:18%;right:5%">🦋</i><i class="fly" style="top:65%;right:60%;animation-delay:-7s">🦋</i><i class="fly" style="top:40%;right:80%;animation-delay:-11s">✨</i>
+<header class="gate">
+<div class="school">ابتدائية آل سليمان والروضة ٧١</div>
+<h1>🌸 حديقة المتفوقات 🌸</h1>
+<p>أنتنّ نجمات التألق، وبجهودكنّ تزهر حديقة الإنجاز.. ابحثي عن اسمكِ واكتشفي شهادتكِ!</p>
+</header>
+<input id="q" type="search" placeholder="ابحثي عن اسمكِ" aria-label="ابحثي عن اسمكِ">
+<main id="grid"></main>
+<p id="none" hidden>لم نجد هذا الاسم، جرّبي كتابة الاسم الأول فقط.</p>
+<div id="modal" role="dialog" aria-modal="true" aria-label="الشهادة" hidden>
+<canvas id="c" width="1414" height="2000"></canvas>
+<div><button class="btn" id="dl">تحميل شهادتي PDF</button><button class="btn" id="back">العودة إلى الحديقة</button></div>
+<p id="msg" role="status"></p>
+</div>
+<script>
+const names=["إيلاف عبدالله القرني","حنين علي القرني","حور عبدالرحمن القرني","ديما عبدالله القرني","روز فهد القرني","سارة ركبان القرني","سيلا عبدالله القرني","غنى علي القرني","غنى محمد القرني","لانا عمر القرني","ليمياء عبدالله محمد","ملك محمد القرني","ميرال مسفر القرني","ود سعد القرني","ود محمد القرني"];
+const colors=["#f4a6c8","#b9a0ee","#8fd3b6","#f7b9a8","#d79be0"];
+const $=id=>document.getElementById(id);
+let current="",last;
+names.forEach((n,i)=>{
+ const b=document.createElement("button");b.className="f";
+ b.innerHTML=`<svg viewBox="-50 -50 100 100" aria-hidden="true">${[0,72,144,216,288].map(a=>`<ellipse cy="-25" rx="17" ry="23" fill="${colors[i%5]}" stroke="#fff" stroke-width="2" transform="rotate(${a})"/>`).join("")}<circle r="14" fill="#ffd966"/></svg><span></span>`;
+ b.querySelector("span").textContent=n;
+ b.onclick=()=>{b.classList.add("open");last=b;current=n;setTimeout(()=>show(n),600)};
+ $("grid").append(b);
+});
+const norm=s=>s.replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g,"");
+$("q").oninput=e=>{let k=0;[...$("grid").children].forEach(b=>{b.hidden=!norm(b.textContent).includes(norm(e.target.value));if(!b.hidden)k++});$("none").hidden=k>0};
+function flower(x,g,y,r,col){g.fillStyle=col;for(let i=0;i<5;i++){const a=i*1.2566;g.beginPath();g.arc(x+Math.cos(a)*r,y+Math.sin(a)*r,r*.72,0,7);g.fill()}g.fillStyle="#f5cf5a";g.beginPath();g.arc(x,y,r*.55,0,7);g.fill()}
+async function draw(n){
+ try{await Promise.all([document.fonts.load("700 90px 'Aref Ruqaa'",n),document.fonts.load("400 50px Tajawal",n),document.fonts.load("700 50px Tajawal",n)])}catch(e){}
+ const g=$("c").getContext("2d");g.direction="rtl";g.textAlign="center";
+ g.fillStyle="#fffdfa";g.fillRect(0,0,1414,2000);
+ g.strokeStyle="#c59d45";g.lineWidth=16;g.strokeRect(50,50,1314,1900);g.lineWidth=3;g.strokeRect(80,80,1254,1840);
+ [[100,100,1,1],[1314,100,-1,1],[100,1900,1,-1],[1314,1900,-1,-1]].forEach(([x,y,a,b])=>{flower(x,g,y,42,"#f4a6c8");flower(x+a*95,g,y+b*15,24,"#b9a0ee");flower(x+a*15,g,y+b*95,24,"#8fd3b6")});
+ const t=(s,y,size,col="#4b2e6b",head,bold)=>{let px=size;const f=()=>g.font=head?`700 ${px}px 'Aref Ruqaa',serif`:`${bold?700:400} ${px}px Tajawal,sans-serif`;f();while(g.measureText(s).width>1150){px-=2;f()}g.fillStyle=col;g.fillText(s,707,y)};
+ t("ابتدائية آل سليمان والروضة ٧١",240,52,"#4b2e6b",false,true);
+ t("🏆 شهادة شكر وتقدير 🏆",420,100,"#a67c22",true);
+ t("تُقدّم هذه الشهادة للطالبة:",560,52);
+ t(n,720,108,"#b0447c",true);
+ g.fillStyle="#c59d45";g.fillRect(357,775,700,4);
+ ["تقديرًا لتفوقها الدراسي، وتميزها واجتهادها،","وما بذلته من جهود رائعة","خلال الفصل الدراسي الأول."].forEach((s,i)=>t(s,900+i*90,52));
+ ["لقد كنتِ مثالًا للطالبة المجتهدة والمتميزة،","فاستحققتِ كل كلمات الثناء والتقدير."].forEach((s,i)=>t(s,1220+i*85,48));
+ ["دام تفوقكِ وتألقكِ،","وجعل النجاح والتوفيق رفيق دربكِ دائمًا."].forEach((s,i)=>t(s,1440+i*85,48,"#2f7a5e",false,true));
+ t("معلمتكِ:",1700,46);t("سارة مرعي القرني",1800,66,"#4b2e6b",true);
+}
+async function show(n){
+ await draw(n);if(n!==current)return;
+ $("c").setAttribute("aria-label",`شهادة شكر وتقدير للطالبة ${n}`);
+ $("msg").textContent="";$("modal").hidden=false;document.body.style.overflow="hidden";$("back").focus({preventScroll:true});
+ for(let i=0;i<28;i++){const s=document.createElement("i");s.className="spark";s.textContent=["⭐","💜","🦋","✨","🌸"][i%5];s.style.cssText=`left:${Math.random()*96}%;animation-delay:${Math.random()*1.5}s`;document.body.append(s);setTimeout(()=>s.remove(),5600)}
+}
+function close(){$("modal").hidden=true;document.body.style.overflow="";last?.classList.remove("open");last?.focus()}
+$("back").onclick=close;
+addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("modal").hidden)close()});
+const dlp=window.claude?.use?window.claude.use("downloads"):null;
+$("dl").onclick=async()=>{
+ try{
+  const doc=new jspdf.jsPDF({unit:"mm",format:"a4"});
+  doc.addImage($("c").toDataURL("image/jpeg",.95),"JPEG",0,0,210,297);
+  const filename=`شهادة ${current}.pdf`;
+  if(dlp){const d=await dlp;if(!d){$("msg").textContent="التحميل غير متاح في هذا العرض. سجّلي الدخول أو اطلبي الشهادة من معلمتكِ.";return}await d.save({filename,data:doc.output("blob")})}
+  else doc.save(filename);
+ }catch(e){$("msg").textContent="لم يكتمل التحميل. اضغطي الزر مرة أخرى."}
+};
+</script>
+</body>
+</html>
